@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { playMove } from "@/app/play/actions";
-import { EMPTY, O, X, isLegal, replay, type Player } from "@/lib/game/rules";
-import { fromRow, latest, type MatchRow, type MatchState } from "@/lib/online/match-state";
+import { loadMatch, playMove } from "@/app/play/actions";
+import { EMPTY, O, X, handOf, isLegal, replay, type Player } from "@/lib/game/rules";
+import { fromRow, latest, type MatchRow, type MatchState, type MatchUpdate } from "@/lib/online/match-state";
 import { createClient } from "@/lib/supabase/client";
 
 const COLUMNS = "id, host_id, host_name, guest_id, guest_name, moves";
@@ -18,7 +18,7 @@ export function useMatch(initial: MatchState, playerId: string) {
   const { id } = initial;
 
   const receive = useCallback(
-    (incoming: MatchState) => setMatch((current) => latest(current, incoming)),
+    (incoming: MatchUpdate) => setMatch((current) => latest(current, incoming)),
     [],
   );
 
@@ -71,11 +71,36 @@ export function useMatch(initial: MatchState, playerId: string) {
 
   const played = match.moves.length;
   const game = useMemo(
-    () => replay(pending?.after === played ? [...match.moves, pending.move] : match.moves),
-    [match.moves, pending, played],
+    () =>
+      replay(
+        pending?.after === played ? [...match.moves, pending.move] : match.moves,
+        match.deck,
+      ),
+    [match.moves, match.deck, pending, played],
   );
   const side: Player = playerId === match.hostId ? X : O;
-  const canPlay = match.guestId !== null && game.outcome === EMPTY && game.turn === side;
+  // After a card it's still our turn, so wait for the server to confirm it.
+  const confirming = pending?.after === played;
+  const canPlay =
+    match.guestId !== null && game.outcome === EMPTY && game.turn === side && !confirming;
+
+  // Realtime can't tell us which card we drew, only that we did.
+  const drewCard = game.cards
+    ? handOf(game.cards, side).some((slot) => !game.cards?.deck[slot])
+    : false;
+  useEffect(() => {
+    if (!drewCard) return;
+    let stopped = false;
+    loadMatch(id).then(
+      (incoming) => {
+        if (incoming && !stopped) receive(incoming);
+      },
+      () => {}, // The next move tries again.
+    );
+    return () => {
+      stopped = true;
+    };
+  }, [drewCard, id, played, receive]);
 
   async function submit(move: number) {
     if (!canPlay || !isLegal(game, move)) return;

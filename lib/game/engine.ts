@@ -1,5 +1,6 @@
+import type { Card } from "./cards";
 import {
-  DRAW, EMPTY, LINES, gridOutcome, legalMoves,
+  DRAW, EMPTY, LINES, gridOutcome, handOf, legalCardMoves, legalMoves, play,
   type GameState, type Player,
 } from "./rules";
 
@@ -63,6 +64,11 @@ class Search {
         this.codes[(m / 9) | 0] += POW3[m % 9] * (this.cells[m] === 1 ? 1 : 2);
       }
     }
+  }
+
+  /** Score of the position for the side to move. */
+  scorePosition(depth: number): number {
+    return this.negamax(depth, -Infinity, Infinity);
   }
 
   /** Score of a root move for the side making it. */
@@ -225,4 +231,64 @@ export function chooseMove(
     if (!(error instanceof SearchTimeout)) throw error;
   }
   return bestMove;
+}
+
+/** Depth limit for judging cards: far more positions to compare than moves. */
+const CARD_DEPTH = { medium: 2, hard: 3, expert: 5 };
+/** What a card must gain to be worth spending: a bit under one local board. */
+const CARD_WORTH = 32;
+
+/**
+ * Picks what the side to move does next: a card if one helps enough, else a
+ * mark. Only looks at that side's own hand, never the opponent's.
+ */
+export function chooseAction(
+  game: GameState,
+  difficulty: Difficulty,
+  maxTimeMs = Infinity,
+): number {
+  if (game.cards && !game.cards.used) {
+    const card = chooseCard(game, difficulty, maxTimeMs);
+    if (card !== null) return card;
+  }
+  return chooseMove(game, difficulty, maxTimeMs);
+}
+
+function chooseCard(game: GameState, difficulty: Difficulty, maxTimeMs: number) {
+  const { deck, ...cards } = game.cards!;
+  const hand = handOf({ deck, ...cards }, game.turn).map((slot) => deck[slot]);
+  const kinds = [...new Set(hand)].filter((card): card is Card => card !== null);
+  const options = kinds.flatMap((card) => legalCardMoves(game, card));
+  if (options.length === 0) return null;
+  if (difficulty === "easy") {
+    return Math.random() < 0.25 ? options[Math.floor(Math.random() * options.length)] : null;
+  }
+
+  const { timeMs, noise } = PRESETS[difficulty];
+  const deadline = performance.now() + Math.min(timeMs, maxTimeMs) / 2;
+  const results = options.map((move) => ({ move, after: play(game, move) }));
+  let choice: number | null = null;
+
+  try {
+    for (let depth = 1; depth <= CARD_DEPTH[difficulty]; depth++) {
+      const score = (state: GameState) => {
+        if (state.outcome === DRAW) return 0;
+        if (state.outcome !== EMPTY) return state.outcome === game.turn ? WIN + depth : -WIN;
+        return new Search(state, deadline).scorePosition(depth);
+      };
+      let best = score(game) + CARD_WORTH;
+      let bestMove: number | null = null;
+      for (const { move, after } of results) {
+        const value = score(after) + (Math.random() * 2 - 1) * noise;
+        if (value > best) {
+          best = value;
+          bestMove = move;
+        }
+      }
+      choice = bestMove;
+    }
+  } catch (error) {
+    if (!(error instanceof SearchTimeout)) throw error;
+  }
+  return choice;
 }

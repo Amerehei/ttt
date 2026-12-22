@@ -65,6 +65,6 @@ function stopWorker() {
 }
 
 async function chooseOnMainThread(game: GameState, difficulty: Difficulty) {
-  const { chooseMove } = await import("@/lib/game/engine");
-  return chooseMove(game, difficulty, MAIN_THREAD_MS);
+  const { chooseAction } = await import("@/lib/game/engine");
+  return chooseAction(game, difficulty, MAIN_THREAD_MS);
 }

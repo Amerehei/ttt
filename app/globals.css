@@ -91,6 +91,39 @@ body {
     animation: beat 420ms ease-in-out 700ms 4 alternate;
   }
 
+  .card-deal {
+    animation: card-deal 420ms cubic-bezier(0.34, 1.3, 0.64, 1) var(--d, 0ms) backwards;
+  }
+
+  .card-show {
+    animation: card-show 1700ms ease-in-out both;
+  }
+
+  .blown-up {
+    animation: blown-up 1ms linear 1100ms both;
+  }
+
+  .explosion {
+    animation: explosion 620ms ease-out 900ms both;
+  }
+
+  /* The picture on a card comes alive when it's picked or hovered. */
+  .power-card:enabled:is(:hover, [aria-pressed="true"]) svg {
+    animation: wiggle 700ms ease-in-out infinite alternate;
+  }
+
+  .card-spark {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spark 260ms ease-in-out infinite alternate;
+  }
+
+  .card-portal {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: spark 1.6s ease-in-out infinite alternate;
+  }
+
   .result-modal[open] {
     animation: modal-in 260ms ease-out;
   }
@@ -132,6 +165,72 @@ body {
   from {
     opacity: 0;
     transform: scale(0.3);
+  }
+}
+
+@keyframes card-deal {
+  from {
+    opacity: 0;
+    transform: translateY(-4rem) rotate(-14deg) scale(0.7);
+  }
+}
+
+@keyframes card-show {
+  0% {
+    opacity: 0;
+    transform: translateY(45%) rotateY(-160deg) scale(0.4);
+  }
+  28%,
+  58% {
+    opacity: 1;
+    transform: none;
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: translateY(-12%) scale(1.15);
+  }
+}
+
+@keyframes blown-up {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes explosion {
+  0% {
+    opacity: 0;
+    transform: scale(0.1) rotate(-30deg);
+  }
+  35% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6) rotate(12deg);
+  }
+}
+
+@keyframes wiggle {
+  from {
+    transform: rotate(-2deg) scale(1.02);
+  }
+  to {
+    transform: rotate(2deg) scale(1.06);
+  }
+}
+
+@keyframes spark {
+  from {
+    transform: scale(0.85) rotate(-10deg);
+  }
+  to {
+    transform: scale(1.12) rotate(10deg);
   }
 }
 

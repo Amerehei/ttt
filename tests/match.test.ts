@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { after, beforeEach, describe, it } from "node:test";
 import { connect } from "../lib/db/connect";
 import { Match, MoveError } from "../lib/db/match";
+import { cardMove, type Card } from "../lib/game/cards";
 import { DRAW, EMPTY, NEW_GAME, legalMoves, play } from "../lib/game/rules";
 import { fromRow, latest, type MatchRow, type MatchState } from "../lib/online/match-state";
 import { startDatabase } from "./helpers/database";
@@ -19,6 +20,8 @@ const ready = startDatabase().then(async (database) => {
   await connect();
   return database;
 });
+const COLUMNS = "id, host_id, host_name, guest_id, guest_name, moves";
+
 let db: Awaited<typeof ready>;
 let id: string;
 
@@ -30,7 +33,7 @@ const started = async () => {
 
 beforeEach(async () => {
   db = await ready;
-  id = (await Match.host(HOST)).id;
+  id = (await Match.host(HOST, null)).id;
 });
 
 after(async () => {
@@ -40,8 +43,8 @@ after(async () => {
 
 describe("joining a match", () => {
   it("starts empty, with the creator as host", async () => {
-    assert.deepEqual((await load()).toState(), {
-      id, hostId: HOST.id, hostName: "Ada", guestId: null, guestName: null, moves: [],
+    assert.deepEqual((await load()).toState(HOST.id), {
+      id, hostId: HOST.id, hostName: "Ada", guestId: null, guestName: null, moves: [], deck: null,
     });
   });
 
@@ -74,10 +77,10 @@ describe("joining a match", () => {
   });
 });
 
-describe("playing a match", () => {
-  const refuses = (action: Promise<void>, reason: RegExp) =>
-    assert.rejects(action, (error) => error instanceof MoveError && reason.test(error.message));
+const refuses = (action: Promise<void>, reason: RegExp) =>
+  assert.rejects(action, (error) => error instanceof MoveError && reason.test(error.message));
 
+describe("playing a match", () => {
   it("waits for an opponent", async () => {
     await refuses((await load()).play(HOST.id, 40), /hasn't joined/);
   });
@@ -95,11 +98,11 @@ describe("playing a match", () => {
     const match = await started();
     await refuses(match.play(STRANGER.id, 40), /not your turn/);
     for (const move of [-1, 81, 1.5, NaN, "40" as unknown as number]) {
-      await refuses(match.play(HOST.id, move), /can't play there/);
+      await refuses(match.play(HOST.id, move), /can't play that/);
     }
     await match.play(HOST.id, 40);
-    await refuses(match.play(GUEST.id, 40), /can't play there/);
-    await refuses(match.play(GUEST.id, 0), /can't play there/);
+    await refuses(match.play(GUEST.id, 40), /can't play that/);
+    await refuses(match.play(GUEST.id, 0), /can't play that/);
     assert.deepEqual((await load()).moves, [40]);
   });
 
@@ -127,12 +130,59 @@ describe("playing a match", () => {
   });
 });
 
+describe("a match with power cards", () => {
+  const deck: Card[] = [
+    "bomb", "raccoon", "crab", "portal", "anvil", "twister",
+    "bomb", "raccoon", "crab", "portal", "anvil", "twister",
+  ];
+
+  beforeEach(async () => {
+    id = (await Match.host(HOST, deck)).id;
+    await Match.join(id, GUEST);
+  });
+
+  it("shows each player only their own cards", async () => {
+    const match = await load();
+    assert.deepEqual(match.deck, deck);
+    assert.deepEqual(match.toState(HOST.id).deck?.slice(0, 6), ["bomb", null, "crab", null, "anvil", null]);
+    assert.deepEqual(match.toState(GUEST.id).deck?.slice(0, 6), [null, "raccoon", null, "portal", null, "twister"]);
+    assert.ok(match.toState(HOST.id).deck?.slice(6).every((card) => card === null));
+  });
+
+  it("accepts a card and then a mark in one turn", async () => {
+    const match = await load();
+    await match.play(HOST.id, 40);
+    await match.play(GUEST.id, cardMove("raccoon", 40));
+    await refuses(match.play(HOST.id, 36), /not your turn/);
+    await refuses(match.play(GUEST.id, cardMove("portal", 0)), /can't play that/);
+    await match.play(GUEST.id, 36);
+    assert.deepEqual((await load()).moves, [40, 240 + 300, 36]);
+  });
+
+  it("refuses cards the player doesn't hold", async () => {
+    const match = await load();
+    await match.play(HOST.id, 40);
+    await refuses(match.play(GUEST.id, cardMove("bomb", 4)), /can't play that/);
+  });
+
+  it("keeps the deck out of the browser's reach", async () => {
+    for (const columns of ["deck", "*"]) {
+      await assert.rejects(
+        db.asBrowser(HOST.id, `select ${columns} from public.matches where id = $1`, [id]),
+        /permission denied/,
+      );
+    }
+  });
+});
+
 describe("what browsers can reach directly", () => {
   it("lets players read their own match, for Realtime", async () => {
     await started();
     const read = (user: string) =>
-      db.asBrowser<MatchRow>(user, "select * from public.matches where id = $1", [id]);
-    assert.deepEqual(fromRow((await read(GUEST.id))[0]), (await load()).toState());
+      db.asBrowser<MatchRow>(user, `select ${COLUMNS} from public.matches where id = $1`, [id]);
+    const { deck, ...state } = (await load()).toState(GUEST.id);
+    assert.equal(deck, null);
+    assert.deepEqual(fromRow((await read(GUEST.id))[0]), state);
     assert.equal((await read(HOST.id)).length, 1);
     assert.deepEqual(await read(STRANGER.id), []);
   });
@@ -153,7 +203,7 @@ describe("what browsers can reach directly", () => {
 
 describe("live updates", () => {
   const state = (moves: number[], guestId: string | null = GUEST.id): MatchState => ({
-    id: "m", hostId: HOST.id, hostName: "Ada", guestId, guestName: guestId && "Grace", moves,
+    id: "m", hostId: HOST.id, hostName: "Ada", guestId, guestName: guestId && "Grace", moves, deck: null,
   });
 
   it("ignore repeated and out-of-order messages", () => {
@@ -162,5 +212,15 @@ describe("live updates", () => {
     assert.equal(latest(now, state([40, 36])), now);
     assert.deepEqual(latest(now, state([40, 36, 0])).moves, [40, 36, 0]);
     assert.equal(latest(state([], null), state([])).guestId, GUEST.id);
+  });
+
+  it("keep the cards we know, and add new ones", () => {
+    const mine = { ...state([40]), deck: ["bomb", null, null] as const };
+    const { deck: _none, ...update } = state([40, 36]);
+    void _none;
+    assert.deepEqual(latest(mine, update).deck, mine.deck);
+    const drawn = { ...state([40]), deck: ["bomb", null, "crab"] as const };
+    assert.deepEqual(latest(mine, drawn).deck, ["bomb", null, "crab"]);
+    assert.deepEqual(latest(latest(mine, update), drawn).moves, [40, 36]);
   });
 });

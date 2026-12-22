@@ -1,3 +1,5 @@
+import { CARD_INFO } from "@/components/cards/card-info";
+import type { Card } from "@/lib/game/cards";
 import type { GameState } from "@/lib/game/rules";
 
 export const BOARD_NAMES = [
@@ -6,8 +8,10 @@ export const BOARD_NAMES = [
   "Bottom left", "Bottom middle", "Bottom right",
 ];
 
-/** Tells the player to move where they can play. */
-export const whereToPlay = (game: GameState) =>
-  game.next === -1
+/** Tells the player where to move, or where to aim the card they picked. */
+export const whereToPlay = (game: GameState, card: Card | null) =>
+  card && CARD_INFO[card].aim
+    ? CARD_INFO[card].aim
+    : game.next === -1
     ? "Play in any open board"
     : `Play in the ${BOARD_NAMES[game.next].toLowerCase()} board`;

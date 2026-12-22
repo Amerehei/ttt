@@ -7,10 +7,27 @@ your opponent must play in next.
 
 - **vs Computer**, with four difficulty levels
 - **Two players** on one device, or online by sharing a link
+- **Power cards**, on by default: blow up a board, slide a row, steal a mark. Switch
+  to classic rules at any time
 - Sign-in with Google or GitHub, light and dark themes
 
 Built with Next.js, TypeScript and Tailwind CSS. Supabase provides sign-in,
 Postgres and Realtime, and TypeORM handles the database.
+
+## Power cards
+
+Each player starts with three cards from a shuffled deck of twelve, two of each
+kind. On your turn you may play one card, then you place your mark as usual.
+When your opponent wins a small board, you draw a card.
+
+| Card | Effect |
+| --- | --- |
+| Kaboom | Clears any small board, even a won one |
+| Crab walk | Slides a full row of nine cells one step right, wrapping around |
+| Anvil | Pushes a full column of nine cells one step down, wrapping around |
+| Twister | Turns a small board's outer cells one step clockwise |
+| Raccoon | Turns an enemy mark in an open board into yours |
+| Portal | Lets you play in any open board this turn |
 
 ## Run it locally
 
@@ -59,6 +76,7 @@ Open http://localhost:3000.
 | `lib/db` | Database connection and the `Match` model |
 | `lib/online` | Match data and invite links, shared by server and browser |
 | `components/game` | Board and local game |
+| `components/cards` | Card pictures, the hand, aiming and card effects |
 | `components/online` | Online matches |
 | `app/play` | Online match page and its server actions |
 | `proxy.ts` | Session refresh and login redirects |
@@ -67,10 +85,12 @@ Open http://localhost:3000.
 Worker, so the page stays smooth. If the worker fails, a short search runs on
 the main thread instead.
 
-**Online matches.** A match is stored as its list of moves. A player's move goes
+**Online matches.** A match is stored as its shuffled deck and its list of moves,
+both marks and cards. A player's move goes
 to a server action, which checks it against the rules and saves it. Supabase
 Realtime then sends the new row to both players. Browsers can read only their
-own matches and can't write to the database.
+own matches, never the deck, and can't write to the database. The server sends
+each player only their own cards.
 
 ## Deployment
 

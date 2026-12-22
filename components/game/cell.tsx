@@ -17,6 +17,7 @@ export const Cell = memo(function Cell({
     // The local board's fieldset disables every cell when it's out of play.
     <button
       type="button"
+      data-cell={move}
       onClick={() => onPlay(move)}
       disabled={value !== EMPTY}
       aria-label={`Cell ${(move % 9) + 1}, ${content}${isLastMove ? ", last move" : ""}`}
@@ -26,7 +27,7 @@ export const Cell = memo(function Cell({
         <span className={`absolute inset-0 ${value === X ? "bg-x/25" : "bg-o/25"}`} />
       )}
       {value !== EMPTY && (
-        <span className="pop absolute inset-0 p-[8%]">
+        <span data-mark className="pop absolute inset-0 z-1 p-[8%]">
           <Mark player={value as Player} />
         </span>
       )}

@@ -40,6 +40,17 @@ production.
 - Use the color tokens from `app/globals.css` (`page`, `panel`, `line`, `fg`,
   `muted`, `x`, `o`). They handle light and dark mode.
 
+## Power cards
+
+- `lib/game/cards.ts` says what each card does; `rules.ts` says when it may be
+  played. A new card also needs an entry in `CARD_INFO` and `ART`.
+- Moves 0-80 are marks. Cards are `100 * (index in CARDS + 1) + target`, and are
+  saved in matches, so never reorder `CARDS`.
+- A card doesn't end the turn. `game.cards` is null in classic games.
+- Online hands are secret. Browsers must never get the `deck` column: send
+  matches with `toState(playerId)`, which hides other cards as `null`.
+- The computer may use only its own hand, never the opponent's or the deck.
+
 ## Database and online play
 
 - `Match` in `lib/db/match.ts` is a TypeORM Active Record. Call `connect()`
@@ -54,6 +65,8 @@ production.
   Realtime depends on that select policy. Don't grant write access.
 - Two requests can arrive together. Change a match with one conditional
   `UPDATE`, as `join()` and `play()` do, not by loading it and calling `save()`.
+- `authenticated` can select named columns only. A new column that browsers need
+  must be granted, and added to `COLUMNS` in `use-match.ts`.
 - Opponents see player names. Never fall back to an email address.
 
 ## Next.js in this project

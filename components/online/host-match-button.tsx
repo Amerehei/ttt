@@ -5,9 +5,9 @@ import { useFormStatus } from "react-dom";
 import { hostMatch } from "@/app/play/actions";
 
 /** Creates an online match and goes to it. */
-export function HostMatchButton({ children }: { children: ReactNode }) {
+export function HostMatchButton({ cards, children }: { cards: boolean; children: ReactNode }) {
   return (
-    <form action={hostMatch} className="grid">
+    <form action={hostMatch.bind(null, cards)} className="grid">
       <Submit>{children}</Submit>
     </form>
   );

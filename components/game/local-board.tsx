@@ -32,6 +32,7 @@ export const LocalBoard = memo(function LocalBoard({
 
   return (
     <fieldset
+      data-board={board}
       disabled={!playable}
       aria-label={`${BOARD_NAMES[board]} board${status}`}
       className={`relative min-w-0 rounded-lg border border-line bg-panel p-1 sm:p-2 ${

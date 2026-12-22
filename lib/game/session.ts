@@ -1,5 +1,6 @@
 import type { Difficulty } from "./engine";
-import { EMPTY, NEW_GAME, X, isLegal, play, type GameState, type Player } from "./rules";
+import type { Deck } from "./cards";
+import { EMPTY, X, isLegal, newGame, play, type GameState, type Player } from "./rules";
 
 export type Settings = {
   /**
@@ -7,6 +8,8 @@ export type Settings = {
    * an online match, which then runs on its own page.
    */
   mode: "computer" | "friend" | "online";
+  /** Play with power cards. */
+  cards: boolean;
   difficulty: Difficulty;
   /** The human's side in computer mode. */
   human: Player;
@@ -24,13 +27,18 @@ export type Action =
   /** `game` is the position the computer was asked about. */
   | { type: "computer-move"; move: number; game: GameState }
   | { type: "undo" }
-  | { type: "new-game" }
+  /** `deck` is freshly shuffled; it's only used if the game has cards. */
+  | { type: "new-game"; deck: Deck }
+  /** Deals the first cards, once the page is running in a browser. */
+  | { type: "deal"; deck: Deck }
   | { type: "leave-page" }
-  | { type: "settings"; settings: Partial<Settings> };
+  | { type: "settings"; settings: Partial<Settings>; deck: Deck };
 
 export const NEW_SESSION: Session = {
-  settings: { mode: "computer", difficulty: "medium", human: X },
-  game: NEW_GAME,
+  settings: { mode: "computer", cards: true, difficulty: "medium", human: X },
+  // Without cards until "deal": shuffling while prerendering would give every
+  // visitor the same deck.
+  game: newGame(null),
   history: [],
 };
 
@@ -68,23 +76,31 @@ export function sessionReducer(session: Session, action: Action): Session {
     }
 
     case "new-game":
-      // A fresh object, so late answers about the previous game can't match.
-      return { settings, game: { ...NEW_GAME }, history: [] };
+      return start(settings, action.deck);
+
+    case "deal":
+      return settings.cards && !game.cards ? start(settings, action.deck) : session;
 
     case "leave-page":
       // Next keeps this page's state while it's hidden. Coming back from an
       // online match should show a game to play, not the online option again.
       return settings.mode === "online"
-        ? sessionReducer(session, { type: "settings", settings: { mode: "computer" } })
+        ? start({ ...settings, mode: "computer" }, null)
         : session;
 
     case "settings": {
       const next = { ...settings, ...action.settings };
-      // Difficulty can change mid-game; switching mode or side starts over.
-      const restart = next.mode !== settings.mode || next.human !== settings.human;
-      return restart
-        ? { settings: next, game: { ...NEW_GAME }, history: [] }
-        : { ...session, settings: next };
+      // Difficulty can change mid-game; anything else starts over.
+      const restart =
+        next.mode !== settings.mode ||
+        next.human !== settings.human ||
+        next.cards !== settings.cards;
+      return restart ? start(next, action.deck) : { ...session, settings: next };
     }
   }
+}
+
+/** Always a new game object, so late answers about the last game can't match. */
+function start(settings: Settings, deck: Deck | null): Session {
+  return { settings, game: newGame(settings.cards ? deck : null), history: [] };
 }

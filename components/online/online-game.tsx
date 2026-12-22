@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Hand } from "@/components/cards/hand";
+import { useCardPlay } from "@/components/cards/use-card-play";
 import { Board } from "@/components/game/board";
 import { whereToPlay } from "@/components/game/board-names";
 import { GameLayout } from "@/components/game/game-layout";
@@ -19,6 +21,8 @@ export function OnlineGame({
   playerId: string;
 }) {
   const { match, game, side, canPlay, connection, error, playCell } = useMatch(initial, playerId);
+  const cardPlay = useCardPlay(game, canPlay, playCell);
+  const withCards = match.deck !== null;
   const waiting = match.guestId === null;
   const over = game.outcome !== EMPTY;
   const opponent = (side === X ? match.guestName : match.hostName) ?? "Your opponent";
@@ -34,7 +38,7 @@ export function OnlineGame({
     title = game.outcome === side ? "You win!" : `${opponent} wins`;
   } else if (canPlay) {
     title = `Your turn (${side === X ? "X" : "O"})`;
-    hint = whereToPlay(game);
+    hint = whereToPlay(game, cardPlay.card);
   } else {
     title = `${opponent}'s turn`;
     hint = "Their move will show up here.";
@@ -45,13 +49,24 @@ export function OnlineGame({
       title={title}
       hint={hint}
       busy={waiting}
-      board={<Board game={game} canPlay={canPlay} idle={waiting} onPlay={playCell} />}
+      board={<Board game={game} canPlay={canPlay} idle={waiting} onPlay={playCell} cardPlay={cardPlay} nameOf={(player) => (player === side ? "You" : opponent)} />}
     >
       {waiting && <ShareLink matchId={match.id} />}
       {(error || connection === "lost") && (
         <p role="alert" className="rounded-lg border border-x/50 bg-x/10 px-4 py-3 text-sm">
           {error || "Connection lost. Reconnecting…"}
         </p>
+      )}
+      {game.cards && !waiting && (
+        <Hand
+          game={game}
+          cards={game.cards}
+          player={side}
+          title="Your cards"
+          opponent={opponent}
+          canPlay={canPlay}
+          play={cardPlay}
+        />
       )}
       {!waiting && (
         <dl className="grid gap-px overflow-hidden rounded-lg border border-line bg-line">
@@ -65,10 +80,10 @@ export function OnlineGame({
       >
         Back to normal game
       </Link>
-      <HowToPlay />
+      <HowToPlay cards={withCards} />
       {over && (
-        <ResultModal outcome={game.outcome} title={title}>
-          <HostMatchButton>New online game</HostMatchButton>
+        <ResultModal outcome={game.outcome} title={title} afterCard={game.cards?.used}>
+          <HostMatchButton cards={withCards}>New online game</HostMatchButton>
         </ResultModal>
       )}
     </GameLayout>

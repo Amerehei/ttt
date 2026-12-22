@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { DRAW, type Outcome, type Player } from "@/lib/game/rules";
+import { CARD_SHOW_MS } from "@/components/cards/card-effects";
 import { Mark } from "./mark";
 
 /** Leaves time to see the winning move and line first. */
@@ -7,10 +8,12 @@ const OPEN_DELAY_MS = 1300;
 
 /** Mount when a game ends and unmount when the next one starts. */
 export function ResultModal({
-  outcome, title, children,
+  outcome, title, afterCard = false, children,
 }: {
   outcome: Outcome;
   title: string;
+  /** A card ended the game, which takes longer to show. */
+  afterCard?: boolean;
   /** The button that starts another game. */
   children: ReactNode;
 }) {
@@ -18,14 +21,14 @@ export function ResultModal({
 
   useEffect(() => {
     const element = dialog.current;
-    const timer = setTimeout(() => element?.showModal(), OPEN_DELAY_MS);
+    const timer = setTimeout(() => element?.showModal(), OPEN_DELAY_MS + (afterCard ? CARD_SHOW_MS : 0));
     return () => {
       clearTimeout(timer);
       // Next keeps pages you leave, hidden. An open modal would still block
       // the page you went to.
       element?.close();
     };
-  }, []);
+  }, [afterCard]);
 
   return (
     <dialog

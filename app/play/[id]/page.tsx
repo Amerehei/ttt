@@ -30,5 +30,5 @@ async function MatchView({ params }: Pick<PageProps<"/play/[id]">, "params">) {
   await connect();
   const match = await Match.findForPlayer(id, player.id);
   if (!match) return <Invitation matchId={id} />;
-  return <OnlineGame key={id} initial={match.toState()} playerId={player.id} />;
+  return <OnlineGame key={id} initial={match.toState(player.id)} playerId={player.id} />;
 }

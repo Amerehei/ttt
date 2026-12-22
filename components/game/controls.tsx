@@ -45,8 +45,14 @@ export function Controls({
           onChange={(mode) => onChange({ mode })}
         />
       )}
+      <Choice
+        label="Rules"
+        value={settings.cards}
+        options={[[true, "Power cards"], [false, "Classic"]]}
+        onChange={(cards) => onChange({ cards })}
+      />
       {settings.mode === "online" && (
-        <HostMatchButton>Create online game</HostMatchButton>
+        <HostMatchButton cards={settings.cards}>Create online game</HostMatchButton>
       )}
       {settings.mode === "computer" && (
         <>
@@ -68,7 +74,7 @@ export function Controls({
   );
 }
 
-function Choice<T extends string | number>({
+function Choice<T extends string | number | boolean>({
   label, value, options, onChange,
 }: {
   label: string;
@@ -82,7 +88,7 @@ function Choice<T extends string | number>({
       <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg border border-line bg-panel p-1">
         {options.map(([option, text]) => (
           <label
-            key={option}
+            key={String(option)}
             className="grid h-10 cursor-pointer place-items-center rounded-md text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-fg has-checked:bg-fg has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fg"
           >
             <input
