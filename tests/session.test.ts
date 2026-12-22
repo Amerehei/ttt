@@ -14,7 +14,9 @@ const DECK: Card[] = [
 
 const run = (session: Session, ...actions: Action[]) =>
   actions.reduce(sessionReducer, session);
-const change = (settings: Partial<Settings>): Action => ({ type: "settings", settings, deck: DECK });
+const change = (changes: Partial<Settings>): Action => ({
+  type: "new-game", settings: { ...WITH_CARDS.settings, cards: false, ...changes }, deck: DECK,
+});
 const NEW_SESSION = run(WITH_CARDS, change({ cards: false }));
 const human = (move: number): Action => ({ type: "human-move", move });
 const computer = (session: Session): Session =>
@@ -61,12 +63,13 @@ describe("computer turns", () => {
   it("ignores stale answers after undo and new game", () => {
     const waiting = run(NEW_SESSION, human(40));
     const stale: Action = { type: "computer-move", move: 36, game: waiting.game };
-    for (const action of [{ type: "undo" }, { type: "new-game", deck: DECK }] as const) {
+    const replacements: Action[] = [{ type: "undo" }, change({})];
+    for (const action of replacements) {
       const session = run(waiting, action);
       assert.equal(run(session, stale), session);
     }
     // The same opening position, but a different game.
-    const restarted = run(AS_O, { type: "new-game", deck: DECK });
+    const restarted = run(AS_O, change({ human: O }));
     assert.equal(
       run(restarted, { type: "computer-move", move: 0, game: AS_O.game }),
       restarted,
@@ -74,26 +77,15 @@ describe("computer turns", () => {
   });
 });
 
-describe("settings", () => {
-  it("keeps the game when only the difficulty changes", () => {
-    const session = run(NEW_SESSION, human(40));
-    const changed = run(session, change({ difficulty: "expert" }));
-    assert.equal(changed.game, session.game);
-    assert.equal(changed.settings.difficulty, "expert");
-  });
-
-  it("returns from an online match to a normal game, and keeps other games", () => {
-    const online = run(NEW_SESSION, change({ mode: "online" }));
-    assert.equal(run(online, { type: "leave-page" }).settings.mode, "computer");
-    const friend = run(FRIEND, human(40));
-    assert.equal(run(friend, { type: "leave-page" }), friend);
-  });
-
-  it("starts over when the mode or side changes", () => {
-    const session = run(NEW_SESSION, human(40), change({ human: O }));
+describe("a new game", () => {
+  it("starts over with the chosen settings", () => {
+    const session = run(NEW_SESSION, human(40), change({ human: O, difficulty: "expert" }));
+    assert.equal(session.settings.human, O);
+    assert.equal(session.settings.difficulty, "expert");
     assert.equal(session.game.lastMove, -1);
     assert.equal(session.game.turn, X);
     assert.equal(session.game.outcome, EMPTY);
+    assert.equal(session.history.length, 0);
   });
 });
 

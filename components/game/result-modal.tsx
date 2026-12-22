@@ -21,7 +21,10 @@ export function ResultModal({
 
   useEffect(() => {
     const element = dialog.current;
-    const timer = setTimeout(() => element?.showModal(), OPEN_DELAY_MS + (afterCard ? CARD_SHOW_MS : 0));
+    const timer = setTimeout(() => {
+      // Don't cover the new game options if they've been opened meanwhile.
+      if (!document.querySelector("dialog[open]")) element?.showModal();
+    }, OPEN_DELAY_MS + (afterCard ? CARD_SHOW_MS : 0));
     return () => {
       clearTimeout(timer);
       // Next keeps pages you leave, hidden. An open modal would still block
@@ -34,7 +37,7 @@ export function ResultModal({
     <dialog
       ref={dialog}
       aria-labelledby="result-title"
-      className="result-modal m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line bg-panel p-6 text-center text-fg"
+      className="modal m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line bg-panel p-6 text-center text-fg"
     >
       {outcome !== DRAW && (
         <div className="mx-auto size-24">

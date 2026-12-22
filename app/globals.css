@@ -40,6 +40,12 @@ body {
   font-family: var(--font-geist), sans-serif;
 }
 
+/* Slim scrollbars in the page's own colours. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+}
+
 :focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 2px;
@@ -60,8 +66,9 @@ body {
   pointer-events: none;
 }
 
-.result-modal::backdrop {
-  background: rgb(0 0 0 / 0.55);
+.modal::backdrop {
+  background: rgb(0 0 0 / 0.4);
+  backdrop-filter: blur(8px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -124,11 +131,11 @@ body {
     animation: spark 1.6s ease-in-out infinite alternate;
   }
 
-  .result-modal[open] {
+  .modal[open] {
     animation: modal-in 260ms ease-out;
   }
 
-  .result-modal[open]::backdrop {
+  .modal[open]::backdrop {
     animation: fade 260ms ease-out;
   }
 }

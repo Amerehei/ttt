@@ -37,10 +37,7 @@ export function useGame() {
     };
   }, [thinking, game, settings.difficulty]);
 
-  useEffect(() => {
-    dispatch({ type: "deal", deck: createDeck() });
-    return () => dispatch({ type: "leave-page" });
-  }, []);
+  useEffect(() => dispatch({ type: "deal", deck: createDeck() }), []);
 
   // Stable, so memoized cells don't re-render when the game changes.
   const playCell = useCallback(
@@ -54,9 +51,9 @@ export function useGame() {
     thinking,
     canUndo: undoTarget(session) !== -1,
     playCell,
-    newGame: () => dispatch({ type: "new-game", deck: createDeck() }),
+    /** Starts over, with the same settings unless given new ones. */
+    newGame: (next: Settings = settings) =>
+      dispatch({ type: "new-game", settings: next, deck: createDeck() }),
     undo: () => dispatch({ type: "undo" }),
-    changeSettings: (changes: Partial<Settings>) =>
-      dispatch({ type: "settings", settings: changes, deck: createDeck() }),
   };
 }

@@ -78,7 +78,7 @@ export function OnlineGame({
         href="/game"
         className="grid h-12 place-items-center rounded-lg border border-line bg-panel font-medium transition-colors hover:border-muted"
       >
-        Back to normal game
+        New game
       </Link>
       <HowToPlay cards={withCards} />
       {over && (

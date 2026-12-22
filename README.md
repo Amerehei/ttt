@@ -7,8 +7,8 @@ your opponent must play in next.
 
 - **vs Computer**, with four difficulty levels
 - **Two players** on one device, or online by sharing a link
-- **Power cards**, on by default: blow up a board, slide a row, steal a mark. Switch
-  to classic rules at any time
+- **Power cards**, on by default: blow up a board, slide a row, steal a mark. Pick
+  classic rules under New game to play without them
 - Sign-in with Google or GitHub, light and dark themes
 
 Built with Next.js, TypeScript and Tailwind CSS. Supabase provides sign-in,
