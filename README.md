@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ultimate Tic-Tac-Toe
 
-## Getting Started
+Nine tic-tac-toe boards, one winner. The cell you play in decides which board
+your opponent must play in next.
 
-First, run the development server:
+**Play it:** https://ttt-beta-three.vercel.app
+
+- **vs Computer**, with four difficulty levels
+- **Two players** on one device, or online by sharing a link
+- Sign-in with Google or GitHub, light and dark themes
+
+Built with Next.js, TypeScript and Tailwind CSS. Supabase provides sign-in,
+Postgres and Realtime, and TypeORM handles the database.
+
+## Run it locally
+
+You need Node.js 22.13 or later, and a Supabase project.
 
 ```bash
+npm install
+cp .env.example .env.local   # then fill in the values
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Where to find it in Supabase |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project Settings > API Keys |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings > API Keys |
+| `DATABASE_URL` (secret) | Connect > Transaction pooler, with your database password |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Set up a new Supabase project
 
-## Learn More
+1. Run the files in `supabase/migrations` in order, for example in the SQL
+   editor.
+2. Under Authentication > Providers, turn on Google and GitHub with your own
+   OAuth credentials. Both use `https://<project>.supabase.co/auth/v1/callback`
+   as the callback URL.
+3. Under Authentication > URL Configuration, set the Site URL to your live site
+   and add these Redirect URLs:
+   - `https://<your-site>/auth/callback`
+   - `http://localhost:3000/auth/callback`
 
-To learn more about Next.js, take a look at the following resources:
+## Commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the development server |
+| `npm test` | Runs all tests; needs no network, accounts or database |
+| `npm run lint` | Runs ESLint |
+| `npm run build` | Type-checks and builds for production |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How it works
 
-## Deploy on Vercel
+| Path | Contents |
+| --- | --- |
+| `lib/game` | Rules, computer player and the state of a local game |
+| `lib/db` | Database connection and the `Match` model |
+| `lib/online` | Match data and invite links, shared by server and browser |
+| `components/game` | Board and local game |
+| `components/online` | Online matches |
+| `app/play` | Online match page and its server actions |
+| `proxy.ts` | Session refresh and login redirects |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Computer player.** A negamax search with alpha-beta pruning runs in a Web
+Worker, so the page stays smooth. If the worker fails, a short search runs on
+the main thread instead.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Online matches.** A match is stored as its list of moves. A player's move goes
+to a server action, which checks it against the rules and saves it. Supabase
+Realtime then sends the new row to both players. Browsers can read only their
+own matches and can't write to the database.
+
+## Deployment
+
+Vercel deploys every push to `main` to production. Set the three variables above
+in the Vercel project first.
