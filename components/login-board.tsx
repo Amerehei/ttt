@@ -1,14 +1,10 @@
 import type { CSSProperties } from "react";
+import { LINES } from "@/lib/game/rules";
 
 /** One move: which small board (0-8), then which cell in it (0-8). */
 export type Move = readonly [board: number, cell: number];
 type Mark = "X" | "O";
 
-const LINES = [
-  [0, 1, 2], [3, 4, 5], [6, 7, 8],
-  [0, 3, 6], [1, 4, 7], [2, 5, 8],
-  [0, 4, 8], [2, 4, 6],
-];
 const NINE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 const STEP_MS = 130;
 
@@ -18,7 +14,7 @@ const col = (i: number) => i % 3;
 const row = (i: number) => Math.floor(i / 3);
 
 /** Decorative board that replays `moves` once. X always starts. */
-export function Board({
+export function LoginBoard({
   moves = [],
   className,
 }: {
@@ -41,14 +37,14 @@ export function Board({
     <svg viewBox="-2 -2 316 316" fill="none" aria-hidden className={className}>
       {NINE.map((b) => (
         <g key={b} transform={`translate(${col(b) * 106} ${row(b) * 106})`}>
-          <rect width="100" height="100" rx="10" className="fill-ink stroke-line" />
+          <rect width="100" height="100" rx="10" className="fill-page stroke-line" />
           {b === next && (
             <rect
               width="100"
               height="100"
               rx="10"
               strokeWidth="2.5"
-              className="fade fill-chalk/5 stroke-chalk"
+              className="fade fill-fg/5 stroke-fg"
               style={delay(moves.length)}
             />
           )}

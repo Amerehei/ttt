@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { signIn } from "@/app/auth/actions";
-import { Board } from "@/components/board";
+import { LoginBoard } from "@/components/login-board";
 import { DEMO_MOVES } from "@/components/demo-moves";
 import { ProviderButtons } from "./provider-buttons";
 
@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: "Sign in" };
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="grid flex-1 lg:grid-cols-[1.15fr_1fr]">
-      <div className="flex items-center justify-center px-6 pt-8 lg:bg-felt lg:p-12">
-        <Board
+      <div className="flex items-center justify-center px-6 pt-8 lg:bg-panel lg:p-12">
+        <LoginBoard
           moves={DEMO_MOVES}
           className="w-full max-w-56 sm:max-w-72 lg:max-w-[min(38rem,80vh)]"
         />

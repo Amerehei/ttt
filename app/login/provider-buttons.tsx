@@ -38,7 +38,7 @@ export function ProviderButtons() {
       name="provider"
       value={id}
       disabled={pending}
-      className="flex h-13 cursor-pointer items-center justify-center gap-3 rounded-lg bg-chalk font-medium text-ink transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-60"
+      className="flex h-13 cursor-pointer items-center justify-center gap-3 rounded-lg bg-fg font-medium text-page transition-colors hover:bg-fg/85 disabled:cursor-wait disabled:opacity-60"
     >
       {icon}
       {pending && data?.get("provider") === id

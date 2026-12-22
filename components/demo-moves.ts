@@ -1,4 +1,4 @@
-import type { Move } from "./board";
+import type { Move } from "./login-board";
 
 /** A legal 40-move game, two boards won each, shown on the login page. */
 export const DEMO_MOVES: readonly Move[] = [
