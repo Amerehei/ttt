@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { DRAW, type Outcome, type Player } from "@/lib/game/rules";
 import { Mark } from "./mark";
 
@@ -7,17 +7,24 @@ const OPEN_DELAY_MS = 1300;
 
 /** Mount when a game ends and unmount when the next one starts. */
 export function ResultModal({
-  outcome, title, onPlayAgain,
+  outcome, title, children,
 }: {
   outcome: Outcome;
   title: string;
-  onPlayAgain: () => void;
+  /** The button that starts another game. */
+  children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => dialog.current?.showModal(), OPEN_DELAY_MS);
-    return () => clearTimeout(timer);
+    const element = dialog.current;
+    const timer = setTimeout(() => element?.showModal(), OPEN_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      // Next keeps pages you leave, hidden. An open modal would still block
+      // the page you went to.
+      element?.close();
+    };
   }, []);
 
   return (
@@ -35,13 +42,7 @@ export function ResultModal({
         {title}
       </h2>
       <div className="mt-6 grid gap-3">
-        <button
-          type="button"
-          onClick={onPlayAgain}
-          className="h-12 cursor-pointer rounded-lg bg-fg font-medium text-page transition-colors hover:bg-fg/85"
-        >
-          Play again
-        </button>
+        {children}
         <button
           type="button"
           onClick={() => dialog.current?.close()}

@@ -2,7 +2,11 @@ import type { Difficulty } from "./engine";
 import { EMPTY, NEW_GAME, X, isLegal, play, type GameState, type Player } from "./rules";
 
 export type Settings = {
-  mode: "computer" | "friend";
+  /**
+   * "friend" is two people sharing this device. "online" only offers to create
+   * an online match, which then runs on its own page.
+   */
+  mode: "computer" | "friend" | "online";
   difficulty: Difficulty;
   /** The human's side in computer mode. */
   human: Player;

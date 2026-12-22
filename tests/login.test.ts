@@ -158,9 +158,31 @@ describe("page access", () => {
   });
 });
 
+describe("invite links", () => {
+  const INVITE = "/play/0b54ad0c-7d8e-4c1f-9a51-3c8f1d6e2b7a";
+
+  it("bring the player back after signing in, once", async () => {
+    assert.equal((await visit(INVITE)).redirect, "/login");
+    await clickProvider("github");
+    const response = await authCallback(request("/auth/callback?code=good-code"));
+    assert.equal(response.headers.get("location"), SITE + INVITE);
+    assert.equal(response.cookies.get("return_to")?.value, "");
+    assert.equal((await visit(INVITE)).redirect, null);
+  });
+
+  it("can't be used to send players anywhere else", async () => {
+    for (const path of ["https://evil.test", "//evil.test", "/play/../../evil", `${INVITE}/x`]) {
+      browser.cookies.clear();
+      browser.cookies.set("return_to", encodeURIComponent(path));
+      await clickProvider("github");
+      assert.equal(await returnFromProvider("code=good-code"), "/game", path);
+    }
+  });
+});
+
 describe("the signed-in player", () => {
-  const playerNamed = (user_metadata: Record<string, string>, email = "ada@example.com") => {
-    supabase.user = { id: "player-1", email, user_metadata };
+  const playerNamed = (user_metadata: Record<string, string>) => {
+    supabase.user = { id: "player-1", email: "ada@example.com", user_metadata };
     browser.cookies.set(SESSION_COOKIE, supabase.sessionCookie());
     return getPlayer();
   };
@@ -171,8 +193,8 @@ describe("the signed-in player", () => {
       name: "Ada Lovelace",
     });
     assert.equal((await playerNamed({ user_name: "ada-l" })).name, "ada-l");
-    assert.equal((await playerNamed({})).name, "ada");
-    assert.equal((await playerNamed({}, "")).name, "Player");
+    // Not "ada", from the email address: opponents see this name.
+    assert.equal((await playerNamed({})).name, "Player");
   });
 
   it("is sent to the login page without a valid session", async () => {

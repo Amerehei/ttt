@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { RETURN_COOKIE, isMatchPath } from "@/lib/online/link";
 
 /**
  * Refreshes the Supabase session and does the optimistic login redirects.
@@ -42,10 +43,19 @@ export async function proxy(request: NextRequest) {
   const redirect = NextResponse.redirect(new URL(target, request.url));
   // Keep any session cookies that were just refreshed or cleared.
   response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  if (isMatchPath(pathname)) {
+    // Someone opened an invite link: bring them back to it after signing in.
+    redirect.cookies.set(RETURN_COOKIE, pathname, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+      maxAge: 15 * 60,
+    });
+  }
   redirect.headers.set("Cache-Control", "private, no-store");
   return redirect;
 }
 
 export const config = {
-  matcher: ["/", "/login", "/game/:path*"],
+  matcher: ["/", "/login", "/game/:path*", "/play/:path*"],
 };

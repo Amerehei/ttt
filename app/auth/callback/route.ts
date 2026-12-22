@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { RETURN_COOKIE, isMatchPath } from "@/lib/online/link";
 import { createClient } from "@/lib/supabase/server";
 
 /** Where Supabase sends the player back after they sign in with a provider. */
@@ -8,7 +9,13 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL("/game", request.url));
+    if (!error) {
+      const returnTo = request.cookies.get(RETURN_COOKIE)?.value;
+      const path = isMatchPath(returnTo) ? returnTo : "/game";
+      const response = NextResponse.redirect(new URL(path, request.url));
+      response.cookies.delete(RETURN_COOKIE);
+      return response;
+    }
     console.error("OAuth code exchange failed:", error.message);
   }
 

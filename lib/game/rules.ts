@@ -72,6 +72,11 @@ export function legalMoves(game: GameState): number[] {
   return moves;
 }
 
+/** The state after playing `moves` from the start. */
+export function replay(moves: readonly number[]): GameState {
+  return moves.reduce(play, NEW_GAME);
+}
+
 /** Returns the state after `move`. Throws if the move is illegal. */
 export function play(game: GameState, move: number): GameState {
   if (!isLegal(game, move)) throw new Error(`Illegal move: ${move}`);

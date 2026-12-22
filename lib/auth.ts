@@ -13,8 +13,8 @@ export async function getPlayer(): Promise<Player> {
   const { data } = await supabase.auth.getClaims();
   if (!data) redirect("/login");
 
-  const { sub, email, user_metadata: meta } = data.claims;
-  const name =
-    meta?.full_name || meta?.name || meta?.user_name || email?.split("@")[0];
-  return { id: sub, name: name || "Player" };
+  const { sub, user_metadata: meta } = data.claims;
+  // Opponents see this name, so it never falls back to the email address.
+  const name = meta?.full_name || meta?.name || meta?.user_name || "Player";
+  return { id: sub, name: String(name).slice(0, 60) };
 }
