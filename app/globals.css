@@ -1,26 +1,52 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ink: #0b1716;
+  --color-felt: #12211f;
+  --color-line: #2b423e;
+  --color-chalk: #f4efe3;
+  --color-muted: #9db0aa;
+  --color-x: #ff6f43;
+  --color-o: #83e6d8;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-geist);
+  --font-display: var(--font-bricolage);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ink);
+  color: var(--color-chalk);
+  font-family: var(--font-geist), sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-o);
+  outline-offset: 3px;
+}
+
+/* Board marks draw themselves in, one move at a time (--d is the delay). */
+@media (prefers-reduced-motion: no-preference) {
+  .mark {
+    stroke-dasharray: 1;
+    animation: draw 320ms ease-out var(--d) backwards;
+  }
+
+  .fade {
+    animation: fade 450ms ease-out var(--d) backwards;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
 }
