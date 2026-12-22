@@ -74,6 +74,13 @@ describe("settings", () => {
     assert.equal(changed.settings.difficulty, "expert");
   });
 
+  it("returns from an online match to a normal game, and keeps other games", () => {
+    const online = run(NEW_SESSION, { type: "settings", settings: { mode: "online" } });
+    assert.equal(run(online, { type: "leave-page" }).settings.mode, "computer");
+    const friend = run(FRIEND, human(40));
+    assert.equal(run(friend, { type: "leave-page" }), friend);
+  });
+
   it("starts over when the mode or side changes", () => {
     const session = run(NEW_SESSION, human(40), { type: "settings", settings: { human: O } });
     assert.equal(session.game.lastMove, -1);

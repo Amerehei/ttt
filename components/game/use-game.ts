@@ -32,6 +32,8 @@ export function useGame() {
     };
   }, [thinking, game, settings.difficulty]);
 
+  useEffect(() => () => dispatch({ type: "leave-page" }), []);
+
   // Stable, so memoized cells don't re-render when the game changes.
   const playCell = useCallback(
     (move: number) => dispatch({ type: "human-move", move }),

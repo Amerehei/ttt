@@ -25,6 +25,7 @@ export type Action =
   | { type: "computer-move"; move: number; game: GameState }
   | { type: "undo" }
   | { type: "new-game" }
+  | { type: "leave-page" }
   | { type: "settings"; settings: Partial<Settings> };
 
 export const NEW_SESSION: Session = {
@@ -69,6 +70,13 @@ export function sessionReducer(session: Session, action: Action): Session {
     case "new-game":
       // A fresh object, so late answers about the previous game can't match.
       return { settings, game: { ...NEW_GAME }, history: [] };
+
+    case "leave-page":
+      // Next keeps this page's state while it's hidden. Coming back from an
+      // online match should show a game to play, not the online option again.
+      return settings.mode === "online"
+        ? sessionReducer(session, { type: "settings", settings: { mode: "computer" } })
+        : session;
 
     case "settings": {
       const next = { ...settings, ...action.settings };

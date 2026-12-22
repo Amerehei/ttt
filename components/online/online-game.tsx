@@ -59,10 +59,13 @@ export function OnlineGame({
           <PlayerRow mark="O" name={match.guestName ?? ""} you={side !== X} />
         </dl>
       )}
-      <HowToPlay />
-      <Link href="/game" className="text-sm text-muted underline underline-offset-4 hover:text-fg">
-        Leave and play on this device
+      <Link
+        href="/game"
+        className="grid h-12 place-items-center rounded-lg border border-line bg-panel font-medium transition-colors hover:border-muted"
+      >
+        Back to normal game
       </Link>
+      <HowToPlay />
       {over && (
         <ResultModal outcome={game.outcome} title={title}>
           <HostMatchButton>New online game</HostMatchButton>

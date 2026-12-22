@@ -15,9 +15,7 @@ export function Controls({
     "h-12 cursor-pointer rounded-lg font-medium transition-colors disabled:cursor-default disabled:opacity-45";
   return (
     <div className="grid gap-5">
-      {settings.mode === "online" ? (
-        <HostMatchButton>Create online game</HostMatchButton>
-      ) : (
+      {settings.mode !== "online" && (
         <div className="grid grid-cols-2 gap-3">
           <button type="button" onClick={onNewGame} className={`${button} bg-fg text-page hover:bg-fg/85`}>
             New game
@@ -46,6 +44,9 @@ export function Controls({
           options={[["friend", "This device"], ["online", "Online"]]}
           onChange={(mode) => onChange({ mode })}
         />
+      )}
+      {settings.mode === "online" && (
+        <HostMatchButton>Create online game</HostMatchButton>
       )}
       {settings.mode === "computer" && (
         <>
